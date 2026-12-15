@@ -1,16 +1,16 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DEFAULT_LAPTOPS } from '../data/journalData.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const DATA_FILE = path.join(__dirname, '..', 'data', 'laptops.json');
+const IS_VERCEL = Boolean(process.env.VERCEL);
+const DATA_FILE = IS_VERCEL
+  ? path.join(os.tmpdir(), 'spk-laptops.json')
+  : path.join(__dirname, '..', 'data', 'laptops.json');
 
-function ensureDataFile() {
-  if (!fs.existsSync(DATA_FILE)) {
-    fs.writeFileSync(DATA_FILE, JSON.stringify(DEFAULT_LAPTOPS, null, 2), 'utf-8');
-  }
-}
+let memoryCache = structuredClone(DEFAULT_LAPTOPS);
 
 function getNextCode(laptops) {
   const maxNum = laptops.reduce((max, item) => {
@@ -21,13 +21,27 @@ function getNextCode(laptops) {
 }
 
 export function getAllLaptops() {
-  ensureDataFile();
-  const raw = fs.readFileSync(DATA_FILE, 'utf-8');
-  return JSON.parse(raw);
+  try {
+    if (!fs.existsSync(DATA_FILE)) {
+      fs.writeFileSync(DATA_FILE, JSON.stringify(memoryCache, null, 2), 'utf-8');
+      return structuredClone(memoryCache);
+    }
+    const raw = fs.readFileSync(DATA_FILE, 'utf-8');
+    const parsed = JSON.parse(raw);
+    memoryCache = parsed;
+    return parsed;
+  } catch {
+    return structuredClone(memoryCache);
+  }
 }
 
 function saveLaptops(laptops) {
-  fs.writeFileSync(DATA_FILE, JSON.stringify(laptops, null, 2), 'utf-8');
+  memoryCache = structuredClone(laptops);
+  try {
+    fs.writeFileSync(DATA_FILE, JSON.stringify(laptops, null, 2), 'utf-8');
+  } catch {
+    // Fallback ke memoryCache jika filesystem tidak dapat ditulis
+  }
 }
 
 export function validateLaptopPayload(body) {
@@ -96,5 +110,5 @@ export function deleteLaptop(id) {
 
 export function resetLaptops() {
   saveLaptops(DEFAULT_LAPTOPS);
-  return DEFAULT_LAPTOPS;
+  return structuredClone(DEFAULT_LAPTOPS);
 }
