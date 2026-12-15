@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Laptop, Printer, RotateCcw, AlertTriangle } from 'lucide-react';
+import { Printer, RotateCcw, AlertTriangle } from 'lucide-react';
 import {
   calculateSawApi,
   createLaptopApi,
@@ -161,9 +161,11 @@ export default function App() {
         <div className="mx-auto max-w-5xl px-4 sm:px-6">
           <div className="flex flex-wrap items-center justify-between gap-3 py-4">
             <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-600 text-white">
-                <Laptop className="h-4.5 w-4.5" />
-              </div>
+              <img
+                src="/logo.jpg"
+                alt="Logo SPK Pemilihan Laptop"
+                className="h-10 w-10 rounded-lg border border-slate-200 bg-white object-contain p-0.5"
+              />
               <div>
                 <h1 className="text-base font-bold text-slate-900">
                   SPK Pemilihan Laptop (Metode SAW)
