@@ -50,6 +50,63 @@ input[type='range'].saw-slider::-moz-range-thumb {
   cursor: pointer;
 }
 
+/* Entrance & Splash Animations */
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes logoPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.75) translateY(10px);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.04) translateY(0);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes progressFill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.animate-fade-up {
+  animation: fadeUp 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-logo-pop {
+  animation: logoPop 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-progress-fill {
+  transform-origin: left center;
+  animation: progressFill 0.95s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up,
+  .animate-logo-pop,
+  .animate-progress-fill {
+    animation: none !important;
+  }
+}
+
 /* Print / Export PDF Styling */
 @media print {
   @page {

@@ -43,7 +43,10 @@ export default function RecommendationTab({
   return (
     <div className="space-y-6">
       {/* 1. Pengaturan Bobot & Budget */}
-      <section className="rounded-xl border border-slate-200 bg-white">
+      <section
+        className="animate-fade-up rounded-xl border border-slate-200 bg-white"
+        style={{ animationDelay: '40ms' }}
+      >
         <button
           type="button"
           onClick={() => setShowSettings((prev) => !prev)}
@@ -180,7 +183,10 @@ export default function RecommendationTab({
       ) : (
         <>
           {/* 2. Kartu Rekomendasi Terbaik (#1) */}
-          <section className="rounded-xl border border-blue-200 bg-blue-50/40 p-5">
+          <section
+            className="animate-fade-up rounded-xl border border-blue-200 bg-blue-50/40 p-5"
+            style={{ animationDelay: '120ms' }}
+          >
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="space-y-1">
                 <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-700">
@@ -223,7 +229,10 @@ export default function RecommendationTab({
           </section>
 
           {/* 3. Tabel Peringkat */}
-          <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+          <section
+            className="animate-fade-up overflow-hidden rounded-xl border border-slate-200 bg-white"
+            style={{ animationDelay: '200ms' }}
+          >
             <div className="border-b border-slate-100 px-5 py-3.5">
               <h3 className="text-sm font-semibold text-slate-900">Hasil Perangkingan SAW</h3>
             </div>
@@ -281,7 +290,10 @@ export default function RecommendationTab({
           </section>
 
           {/* 4. Grafik Batang Sederhana */}
-          <section className="rounded-xl border border-slate-200 bg-white p-5">
+          <section
+            className="animate-fade-up rounded-xl border border-slate-200 bg-white p-5"
+            style={{ animationDelay: '280ms' }}
+          >
             <h3 className="mb-4 text-sm font-semibold text-slate-900">
               Grafik Perbandingan Nilai Preferensi (Vi)
             </h3>

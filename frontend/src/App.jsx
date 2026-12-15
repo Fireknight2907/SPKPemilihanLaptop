@@ -13,6 +13,7 @@ import RecommendationTab from './components/RecommendationTab.jsx';
 import CalculationTab from './components/CalculationTab.jsx';
 import LaptopDataTab from './components/LaptopDataTab.jsx';
 import PrintReport from './components/PrintReport.jsx';
+import SplashScreen from './components/SplashScreen.jsx';
 
 export default function App() {
   const [config, setConfig] = useState(null);
@@ -23,6 +24,8 @@ export default function App() {
   const [activeTab, setActiveTab] = useState('rekomendasi');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [showSplash, setShowSplash] = useState(true);
+  const [revealed, setRevealed] = useState(false);
 
   // Load initial config & laptops from backend
   useEffect(() => {
@@ -157,6 +160,14 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
+      {showSplash && (
+        <SplashScreen
+          ready={!loading}
+          onReveal={() => setRevealed(true)}
+          onFinish={() => setShowSplash(false)}
+        />
+      )}
+
       <header className="border-b border-slate-200 bg-white no-print">
         <div className="mx-auto max-w-5xl px-4 sm:px-6">
           <div className="flex flex-wrap items-center justify-between gap-3 py-4">
@@ -235,7 +246,7 @@ export default function App() {
             {loading ? 'Memuat data dari server backend...' : 'Menyiapkan perhitungan SAW...'}
           </div>
         ) : (
-          <>
+          <div key={`${activeTab}-${revealed}`} className="animate-fade-up">
             {activeTab === 'rekomendasi' && (
               <RecommendationTab
                 criteria={config.criteria}
@@ -265,7 +276,7 @@ export default function App() {
                 onDeleteLaptop={handleDeleteLaptop}
               />
             )}
-          </>
+          </div>
         )}
       </main>
 
