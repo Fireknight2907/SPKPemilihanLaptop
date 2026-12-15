@@ -106,28 +106,3 @@ input[type='range'].saw-slider::-moz-range-thumb {
     animation: none !important;
   }
 }
-
-/* Print / Export PDF Styling */
-@media print {
-  @page {
-    size: A4 portrait;
-    margin: 14mm;
-  }
-
-  body {
-    background: #ffffff !important;
-    color: #0f172a !important;
-  }
-
-  .no-print {
-    display: none !important;
-  }
-
-  .print-only {
-    display: block !important;
-  }
-
-  .print-break-inside-avoid {
-    break-inside: avoid;
-  }
-}

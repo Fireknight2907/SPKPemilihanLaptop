@@ -18,7 +18,7 @@ SPKPemilihanLaptop/
 └── frontend/                # UI Web Interaktif React + Tailwind CSS + Recharts
     ├── src/
     │   ├── api/spkApi.js    # Klien HTTP ke endpoint backend
-    │   ├── components/      # RecommendationTab, CalculationTab, LaptopDataTab, PrintReport
+    │   ├── components/      # RecommendationTab, CalculationTab, LaptopDataTab, SplashScreen
     │   ├── utils/format.js  # Format Rupiah & angka desimal Indonesia
     │   └── App.jsx
     ├── vite.config.js       # Dev server port 3001 + proxy /api -> localhost:5000

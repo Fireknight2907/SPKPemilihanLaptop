@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Printer, RotateCcw, AlertTriangle } from 'lucide-react';
+import { RotateCcw, AlertTriangle } from 'lucide-react';
 import {
   calculateSawApi,
   createLaptopApi,
@@ -12,7 +12,6 @@ import {
 import RecommendationTab from './components/RecommendationTab.jsx';
 import CalculationTab from './components/CalculationTab.jsx';
 import LaptopDataTab from './components/LaptopDataTab.jsx';
-import PrintReport from './components/PrintReport.jsx';
 import SplashScreen from './components/SplashScreen.jsx';
 
 export default function App() {
@@ -190,15 +189,6 @@ export default function App() {
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => window.print()}
-                disabled={!sawOutput}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
-              >
-                <Printer className="h-3.5 w-3.5" />
-                Cetak
-              </button>
-              <button
-                type="button"
                 onClick={handleResetAll}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
               >
@@ -281,18 +271,9 @@ export default function App() {
       </main>
 
       {config && (
-        <footer className="mt-8 border-t border-slate-200 py-4 text-center text-xs text-slate-400 no-print">
+        <footer className="mt-8 border-t border-slate-200 py-4 text-center text-xs text-slate-400">
           {config.journalMeta.shortTitle} • {config.journalMeta.institution}
         </footer>
-      )}
-
-      {config && sawOutput && (
-        <PrintReport
-          journalMeta={config.journalMeta}
-          criteria={config.criteria}
-          sawOutput={sawOutput}
-          maxBudget={maxBudget}
-        />
       )}
     </div>
   );
