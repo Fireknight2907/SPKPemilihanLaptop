@@ -61,6 +61,50 @@ export const CRITERIA = [
   },
 ];
 
+/**
+ * Tabel Rating Kecocokan / Sub-Kriteria (Skala 1–5) untuk setiap kriteria.
+ * - C1 (Cost): rating 1 = paling terjangkau (terbaik), rating 5 = paling mahal.
+ * - C2–C5 (Benefit): rating 1 = terendah, rating 5 = tertinggi (terbaik).
+ * Setiap range bersifat kontinu tanpa celah untuk seluruh nilai positif.
+ */
+export const RATING_SCALES = {
+  price: [
+    { rating: 1, rangeLabel: '≤ Rp 10.000.000', category: 'Sangat Terjangkau', max: 10000000 },
+    { rating: 2, rangeLabel: 'Rp 10.000.001 – Rp 14.000.000', category: 'Terjangkau', max: 14000000 },
+    { rating: 3, rangeLabel: 'Rp 14.000.001 – Rp 17.500.000', category: 'Sedang', max: 17500000 },
+    { rating: 4, rangeLabel: 'Rp 17.500.001 – Rp 19.000.000', category: 'Mahal', max: 19000000 },
+    { rating: 5, rangeLabel: '> Rp 19.000.000', category: 'Sangat Mahal', max: null },
+  ],
+  ram: [
+    { rating: 1, rangeLabel: '≤ 4 GB', category: 'Sangat Rendah', max: 4 },
+    { rating: 2, rangeLabel: '5 – 8 GB', category: 'Rendah', max: 8 },
+    { rating: 3, rangeLabel: '9 – 16 GB', category: 'Sedang', max: 16 },
+    { rating: 4, rangeLabel: '17 – 24 GB', category: 'Tinggi', max: 24 },
+    { rating: 5, rangeLabel: '> 24 GB (≥ 32 GB)', category: 'Sangat Tinggi', max: null },
+  ],
+  ssd: [
+    { rating: 1, rangeLabel: '≤ 128 GB', category: 'Sangat Kecil', max: 128 },
+    { rating: 2, rangeLabel: '129 – 256 GB', category: 'Kecil', max: 256 },
+    { rating: 3, rangeLabel: '257 – 512 GB', category: 'Sedang', max: 512 },
+    { rating: 4, rangeLabel: '513 – 1.024 GB (1 TB)', category: 'Besar', max: 1024 },
+    { rating: 5, rangeLabel: '> 1.024 GB (≥ 2 TB)', category: 'Sangat Besar', max: null },
+  ],
+  cpuScore: [
+    { rating: 1, rangeLabel: '< 15.000', category: 'Sangat Rendah', max: 14999 },
+    { rating: 2, rangeLabel: '15.000 – 18.999', category: 'Rendah', max: 18999 },
+    { rating: 3, rangeLabel: '19.000 – 23.999', category: 'Cukup', max: 23999 },
+    { rating: 4, rangeLabel: '24.000 – 28.999', category: 'Tinggi', max: 28999 },
+    { rating: 5, rangeLabel: '≥ 29.000', category: 'Sangat Tinggi', max: null },
+  ],
+  battery: [
+    { rating: 1, rangeLabel: '< 50 Wh', category: 'Sangat Kecil', max: 49 },
+    { rating: 2, rangeLabel: '50 – 59 Wh', category: 'Kecil', max: 59 },
+    { rating: 3, rangeLabel: '60 – 69 Wh', category: 'Sedang', max: 69 },
+    { rating: 4, rangeLabel: '70 – 79 Wh', category: 'Besar', max: 79 },
+    { rating: 5, rangeLabel: '≥ 80 Wh', category: 'Sangat Besar', max: null },
+  ],
+};
+
 export const DEFAULT_WEIGHTS = CRITERIA.reduce((acc, c) => {
   acc[c.key] = c.defaultWeight;
   return acc;

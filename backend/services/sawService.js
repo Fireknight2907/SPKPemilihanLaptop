@@ -1,7 +1,28 @@
-import { CRITERIA, DEFAULT_WEIGHTS } from '../data/journalData.js';
+import { CRITERIA, DEFAULT_WEIGHTS, RATING_SCALES } from '../data/journalData.js';
 
-function formatNumberID(value) {
-  return Number(value).toLocaleString('id-ID');
+export function convertToRating(criterionKey, rawValue) {
+  const bands = RATING_SCALES[criterionKey];
+  const numeric = Number(rawValue) || 0;
+  if (!bands || bands.length === 0) {
+    return { rating: 1, rangeLabel: '-', category: '-' };
+  }
+
+  for (const band of bands) {
+    if (band.max === null || numeric <= band.max) {
+      return {
+        rating: band.rating,
+        rangeLabel: band.rangeLabel,
+        category: band.category,
+      };
+    }
+  }
+
+  const last = bands[bands.length - 1];
+  return {
+    rating: last.rating,
+    rangeLabel: last.rangeLabel,
+    category: last.category,
+  };
 }
 
 export function getEffectiveWeights(weightsPct = DEFAULT_WEIGHTS, criteria = CRITERIA) {
@@ -23,6 +44,13 @@ export function getEffectiveWeights(weightsPct = DEFAULT_WEIGHTS, criteria = CRI
   };
 }
 
+/**
+ * Perhitungan SAW berbasis Rating Kecocokan (Skala 1–5):
+ * 1. Konversi nilai spesifikasi mentah setiap alternatif ke Rating Kecocokan (1–5) -> Matriks Keputusan X.
+ * 2. Menentukan Nilai Acuan Min (Cost) / Max (Benefit) dari Matriks X.
+ * 3. Normalisasi Matriks Keputusan X -> Matriks Ternormalisasi R.
+ * 4. Perhitungan Nilai Preferensi Vi = Σ (Wj × rij) dan Perangkingan.
+ */
 export function calculateSAW(laptops, weightsPct = DEFAULT_WEIGHTS, criteria = CRITERIA) {
   const weightInfo = getEffectiveWeights(weightsPct, criteria);
 
@@ -35,12 +63,24 @@ export function calculateSAW(laptops, weightsPct = DEFAULT_WEIGHTS, criteria = C
     };
   }
 
-  // 1. Nilai acuan Min (cost) / Max (benefit)
+  // 1. Konversi data mentah ke Rating Kecocokan (Matriks Keputusan X)
+  const withRatings = laptops.map((laptop) => {
+    const ratings = {};
+    const ratingDetails = {};
+    criteria.forEach((c) => {
+      const converted = convertToRating(c.key, laptop[c.key]);
+      ratings[c.key] = converted.rating;
+      ratingDetails[c.key] = converted;
+    });
+    return { laptop, ratings, ratingDetails };
+  });
+
+  // 2. Nilai Acuan Min (Cost) / Max (Benefit) berdasarkan Matriks Rating X
   const references = {};
   criteria.forEach((c) => {
-    const values = laptops.map((item) => Number(item[c.key]) || 0);
-    const minVal = Math.min(...values);
-    const maxVal = Math.max(...values);
+    const ratingValues = withRatings.map((item) => item.ratings[c.key]);
+    const minVal = Math.min(...ratingValues);
+    const maxVal = Math.max(...ratingValues);
 
     references[c.key] = {
       type: c.type,
@@ -51,25 +91,25 @@ export function calculateSAW(laptops, weightsPct = DEFAULT_WEIGHTS, criteria = C
     };
   });
 
-  // 2. Normalisasi R & kontribusi terbobot Wj * rij
-  const evaluated = laptops.map((laptop) => {
+  // 3. Normalisasi Matriks R & Kontribusi Terbobot (Wj × rij)
+  const evaluated = withRatings.map(({ laptop, ratings, ratingDetails }) => {
     const normalized = {};
     const formulas = {};
     const contributions = {};
     let score = 0;
 
     criteria.forEach((c) => {
-      const rawVal = Number(laptop[c.key]) || 0;
+      const xij = ratings[c.key];
       const ref = references[c.key];
       let rij = 0;
       let formula = '';
 
       if (c.type === 'cost') {
-        rij = rawVal > 0 ? ref.value / rawVal : 0;
-        formula = `${formatNumberID(ref.value)} / ${formatNumberID(rawVal)}`;
+        rij = xij > 0 ? ref.value / xij : 0;
+        formula = `${ref.value} / ${xij}`;
       } else {
-        rij = ref.value > 0 ? rawVal / ref.value : 0;
-        formula = `${formatNumberID(rawVal)} / ${formatNumberID(ref.value)}`;
+        rij = ref.value > 0 ? xij / ref.value : 0;
+        formula = `${xij} / ${ref.value}`;
       }
 
       const wj = weightInfo.normalized[c.key];
@@ -83,6 +123,8 @@ export function calculateSAW(laptops, weightsPct = DEFAULT_WEIGHTS, criteria = C
 
     return {
       laptop,
+      ratings,
+      ratingDetails,
       normalized,
       formulas,
       contributions,
@@ -91,7 +133,7 @@ export function calculateSAW(laptops, weightsPct = DEFAULT_WEIGHTS, criteria = C
     };
   });
 
-  // 3. Perangkingan berdasarkan Vi tertinggi
+  // 4. Perangkingan berdasarkan Vi tertinggi
   const results = [...evaluated]
     .sort((a, b) => {
       if (Math.abs(b.score - a.score) > 1e-12) return b.score - a.score;

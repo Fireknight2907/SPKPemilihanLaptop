@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { RotateCcw, AlertTriangle } from 'lucide-react';
 import {
   calculateSawApi,
@@ -18,7 +18,6 @@ export default function App() {
   const [config, setConfig] = useState(null);
   const [laptops, setLaptops] = useState([]);
   const [weights, setWeights] = useState(null);
-  const [maxBudget, setMaxBudget] = useState(null);
   const [sawOutput, setSawOutput] = useState(null);
   const [activeTab, setActiveTab] = useState('rekomendasi');
   const [loading, setLoading] = useState(true);
@@ -51,17 +50,20 @@ export default function App() {
     };
   }, []);
 
-  // Re-run SAW calculation on backend whenever laptops, weights, or maxBudget changes
+  // Re-run SAW calculation on backend only when total weight === 100%
   useEffect(() => {
-    if (!weights) return;
+    if (!config || !weights) return;
+    const total = config.criteria.reduce(
+      (sum, c) => sum + (Number(weights[c.key]) || 0),
+      0
+    );
+    if (total !== 100) return;
+
     const controller = new AbortController();
 
     async function runCalc() {
       try {
-        const result = await calculateSawApi(
-          { weights, maxBudget },
-          controller.signal
-        );
+        const result = await calculateSawApi({ weights }, controller.signal);
         setSawOutput(result);
         setError('');
       } catch (err) {
@@ -73,49 +75,27 @@ export default function App() {
 
     runCalc();
     return () => controller.abort();
-  }, [laptops, weights, maxBudget]);
+  }, [config, laptops, weights]);
 
-  const priceBounds = useMemo(() => {
-    if (laptops.length === 0) return { min: 10000000, max: 25000000 };
-    const prices = laptops.map((l) => Number(l.price) || 0);
-    const min = Math.ceil(Math.min(...prices) / 100000) * 100000;
-    const max = Math.ceil(Math.max(...prices) / 100000) * 100000;
-    return { min: Math.min(min, max), max: Math.max(max, min + 100000) };
-  }, [laptops]);
-
-  function handleWeightChange(key, value) {
-    setWeights((prev) => ({ ...prev, [key]: Math.max(0, Number(value) || 0) }));
-  }
-
-  function handleNormalizeSliders() {
-    if (!config || !sawOutput) return;
-    const exact = config.criteria.map((c) => {
-      const val = (sawOutput.weightInfo.normalized[c.key] || 0) * 100;
-      return { key: c.key, floor: Math.floor(val), rem: val - Math.floor(val) };
+  // Hard cap: total bobot seluruh kriteria tidak boleh melebihi 100%
+  function handleWeightChange(key, requestedValue) {
+    if (!config) return;
+    setWeights((prev) => {
+      if (!prev) return prev;
+      const otherTotal = config.criteria.reduce(
+        (sum, c) => (c.key === key ? sum : sum + (Number(prev[c.key]) || 0)),
+        0
+      );
+      const maxAllowed = Math.max(0, 100 - otherTotal);
+      const clamped = Math.max(0, Math.min(Math.round(Number(requestedValue) || 0), maxAllowed));
+      return { ...prev, [key]: clamped };
     });
-    let rem = 100 - exact.reduce((s, x) => s + x.floor, 0);
-    [...exact]
-      .sort((a, b) => b.rem - a.rem)
-      .forEach((item) => {
-        if (rem > 0) {
-          item.floor += 1;
-          rem -= 1;
-        }
-      });
-    const next = {};
-    exact.forEach((item) => {
-      next[item.key] = item.floor;
-    });
-    setWeights(next);
   }
 
   async function handleAddLaptop(payload) {
     try {
       const created = await createLaptopApi(payload);
       setLaptops((prev) => [...prev, created]);
-      if (maxBudget !== null && Number(created.price) > maxBudget) {
-        setMaxBudget(null);
-      }
     } catch (err) {
       setError(err.message);
     }
@@ -144,7 +124,6 @@ export default function App() {
       const { laptops: resetList, defaultWeights } = await resetLaptopsApi();
       setLaptops(resetList);
       setWeights(defaultWeights);
-      setMaxBudget(null);
       setError('');
     } catch (err) {
       setError(err.message);
@@ -167,7 +146,7 @@ export default function App() {
         />
       )}
 
-      <header className="border-b border-slate-200 bg-white no-print">
+      <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto max-w-5xl px-4 sm:px-6">
           <div className="flex flex-wrap items-center justify-between gap-3 py-4">
             <div className="flex items-center gap-2.5">
@@ -217,7 +196,7 @@ export default function App() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-4 py-6 sm:px-6 no-print">
+      <main className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
         {error && (
           <div className="mb-5 flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-800">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
@@ -245,17 +224,15 @@ export default function App() {
                 weights={weights}
                 onWeightChange={handleWeightChange}
                 onApplyPreset={(presetWeights) => setWeights({ ...presetWeights })}
-                onNormalizeSliders={handleNormalizeSliders}
-                maxBudget={maxBudget}
-                onBudgetChange={setMaxBudget}
-                priceBounds={priceBounds}
-                filteredCount={sawOutput.filteredCount}
-                totalCount={sawOutput.totalCount}
               />
             )}
 
             {activeTab === 'perhitungan' && (
-              <CalculationTab criteria={config.criteria} sawOutput={sawOutput} />
+              <CalculationTab
+                criteria={config.criteria}
+                ratingScales={config.ratingScales}
+                sawOutput={sawOutput}
+              />
             )}
 
             {activeTab === 'data' && (

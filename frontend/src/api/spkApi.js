@@ -50,10 +50,10 @@ export function resetLaptopsApi() {
   });
 }
 
-export function calculateSawApi({ weights, maxBudget }, signal) {
+export function calculateSawApi({ weights }, signal) {
   return request('/api/saw/calculate', {
     method: 'POST',
-    body: JSON.stringify({ weights, maxBudget }),
+    body: JSON.stringify({ weights }),
     signal,
   });
 }

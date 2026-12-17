@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { formatDecimalID, formatNumberID, formatRupiah } from '../utils/format.js';
 
-export default function CalculationTab({ criteria, sawOutput }) {
+export default function CalculationTab({ criteria, ratingScales = {}, sawOutput }) {
   const [showFormulas, setShowFormulas] = useState(false);
   const { weightInfo, references, orderedByCode = [], results = [] } = sawOutput;
 
@@ -15,14 +15,73 @@ export default function CalculationTab({ criteria, sawOutput }) {
 
   return (
     <div className="space-y-6">
-      {/* 1. Matriks Keputusan X */}
+      {/* 1. Tabel Rating Kecocokan / Sub-Kriteria (Range -> Skala 1–5) */}
       <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
         <div className="border-b border-slate-100 px-5 py-3.5">
           <h2 className="text-sm font-semibold text-slate-900">
-            1. Matriks Keputusan (X) & Nilai Acuan
+            1. Tabel Rating Kecocokan Tiap Kriteria (Skala 1–5)
           </h2>
           <p className="text-xs text-slate-500">
-            C1 Harga bersifat Cost (ambil nilai Min), sedangkan C2–C5 bersifat Benefit (ambil nilai Max).
+            Rentang konversi nilai spesifikasi mentah ke rating 1–5 sebelum menyusun Matriks Keputusan (X).
+            Pada C1 (Cost), rating 1 = paling terjangkau dan 5 = paling mahal.
+          </p>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="min-w-full divide-y divide-slate-100 text-left text-xs">
+            <thead className="bg-slate-50 text-slate-500">
+              <tr>
+                <th className="px-4 py-2.5 font-semibold">Kriteria</th>
+                {[1, 2, 3, 4, 5].map((num) => (
+                  <th key={num} className="px-3 py-2.5 font-semibold text-center">
+                    Rating {num}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {criteria.map((c) => {
+                const bands = ratingScales[c.key] || [];
+                return (
+                  <tr key={c.id} className="align-top">
+                    <td className="px-4 py-3 whitespace-nowrap">
+                      <div className="font-semibold text-slate-900">
+                        <span className="font-mono-num text-blue-600 mr-1.5">{c.id}</span>
+                        {c.name}
+                      </div>
+                      <span
+                        className={`mt-1 inline-block rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase ${
+                          c.type === 'cost'
+                            ? 'bg-amber-100/80 text-amber-800'
+                            : 'bg-emerald-100/80 text-emerald-800'
+                        }`}
+                      >
+                        {c.type} • {formatDecimalID(weightInfo.normalized[c.key], 2)}
+                      </span>
+                    </td>
+                    {bands.map((band) => (
+                      <td key={band.rating} className="px-3 py-3 text-center">
+                        <div className="font-mono-num text-[11px] font-semibold text-slate-800">
+                          {band.rangeLabel}
+                        </div>
+                        <div className="mt-0.5 text-[10px] text-slate-400">{band.category}</div>
+                      </td>
+                    ))}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {/* 2. Data Spesifikasi Mentah Alternatif */}
+      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+        <div className="border-b border-slate-100 px-5 py-3.5">
+          <h2 className="text-sm font-semibold text-slate-900">
+            2. Data Spesifikasi Alternatif (Nilai Asli)
+          </h2>
+          <p className="text-xs text-slate-500">
+            Data riil tiap alternatif laptop sebelum dikonversi ke skala rating 1–5.
           </p>
         </div>
         <div className="overflow-x-auto">
@@ -34,7 +93,7 @@ export default function CalculationTab({ criteria, sawOutput }) {
                   <th key={c.id} className="px-4 py-2.5 font-semibold text-right">
                     {c.id} {c.shortName}
                     <span className="block text-[10px] font-normal text-slate-400">
-                      {c.type} • {formatDecimalID(weightInfo.normalized[c.key], 2)}
+                      ({c.unit})
                     </span>
                   </th>
                 ))}
@@ -51,9 +110,79 @@ export default function CalculationTab({ criteria, sawOutput }) {
                   </td>
                   {criteria.map((c) => (
                     <td key={c.id} className="px-4 py-2.5 text-right font-mono-num text-slate-700">
-                      {c.key === 'price' ? formatRupiah(laptop[c.key]) : formatNumberID(laptop[c.key])}
+                      {c.key === 'price'
+                        ? formatRupiah(laptop[c.key])
+                        : formatNumberID(laptop[c.key])}
                     </td>
                   ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {/* 3. Matriks Keputusan (X) Bentuk Rating 1–5 & Nilai Acuan */}
+      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+        <div className="border-b border-slate-100 px-5 py-3.5">
+          <h2 className="text-sm font-semibold text-slate-900">
+            3. Matriks Keputusan (X) — Bentuk Rating & Nilai Acuan
+          </h2>
+          <p className="text-xs text-slate-500">
+            Hasil konversi spesifikasi ke skala rating 1–5 yang siap dinormalisasikan. C1 (Cost)
+            mengambil nilai Min, sedangkan C2–C5 (Benefit) mengambil nilai Max.
+          </p>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="min-w-full divide-y divide-slate-100 text-left text-xs">
+            <thead className="bg-slate-50 text-slate-500">
+              <tr>
+                <th className="px-4 py-2.5 font-semibold">Alternatif</th>
+                {criteria.map((c) => (
+                  <th key={c.id} className="px-4 py-2.5 font-semibold text-center">
+                    {c.id} {c.shortName}
+                    <span className="block text-[10px] font-normal text-slate-400">
+                      {c.type} • W={formatDecimalID(weightInfo.normalized[c.key], 2)}
+                    </span>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {orderedByCode.map(({ laptop, ratings, ratingDetails }) => (
+                <tr key={laptop.id}>
+                  <td className="px-4 py-2.5 font-medium text-slate-800">
+                    <span className="font-mono-num font-bold text-blue-600 mr-1.5">
+                      {laptop.code}
+                    </span>
+                    {laptop.name}
+                  </td>
+                  {criteria.map((c) => {
+                    const val = ratings?.[c.key] ?? laptop[c.key];
+                    const detail = ratingDetails?.[c.key];
+                    const isRef = val === references[c.key]?.value;
+                    return (
+                      <td
+                        key={c.id}
+                        className="px-4 py-2.5 text-center font-mono-num"
+                        title={
+                          detail
+                            ? `${detail.rangeLabel} (${detail.category}) → Rating ${val}`
+                            : undefined
+                        }
+                      >
+                        <span
+                          className={`inline-flex h-7 w-7 items-center justify-center rounded-lg text-xs font-bold ${
+                            isRef
+                              ? 'bg-blue-50 text-blue-700 ring-1 ring-inset ring-blue-200'
+                              : 'text-slate-800'
+                          }`}
+                        >
+                          {val}
+                        </span>
+                      </td>
+                    );
+                  })}
                 </tr>
               ))}
             </tbody>
@@ -61,11 +190,8 @@ export default function CalculationTab({ criteria, sawOutput }) {
               <tr>
                 <td className="px-4 py-2.5">Nilai Acuan</td>
                 {criteria.map((c) => (
-                  <td key={c.id} className="px-4 py-2.5 text-right font-mono-num">
-                    {references[c.key].label} ={' '}
-                    {c.key === 'price'
-                      ? formatRupiah(references[c.key].value)
-                      : formatNumberID(references[c.key].value)}
+                  <td key={c.id} className="px-4 py-2.5 text-center font-mono-num">
+                    {references[c.key].label} = {references[c.key].value}
                   </td>
                 ))}
               </tr>
@@ -74,15 +200,15 @@ export default function CalculationTab({ criteria, sawOutput }) {
         </div>
       </section>
 
-      {/* 2. Matriks Ternormalisasi R */}
+      {/* 4. Matriks Ternormalisasi R */}
       <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-3.5">
           <div>
             <h2 className="text-sm font-semibold text-slate-900">
-              2. Matriks Ternormalisasi (R)
+              4. Matriks Ternormalisasi (R)
             </h2>
             <p className="text-xs text-slate-500">
-              Cost: min / x_ij • Benefit: x_ij / max (skala 0–1, 4 desimal).
+              Cost: min(x_ij) / x_ij • Benefit: x_ij / max(x_ij) berdasarkan Matriks Rating X (4 desimal).
             </p>
           </div>
           <label className="inline-flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
@@ -134,11 +260,11 @@ export default function CalculationTab({ criteria, sawOutput }) {
         </div>
       </section>
 
-      {/* 3. Perhitungan Nilai Preferensi Vi */}
+      {/* 5. Perhitungan Nilai Preferensi Vi */}
       <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
         <div className="border-b border-slate-100 px-5 py-3.5">
           <h2 className="text-sm font-semibold text-slate-900">
-            3. Perhitungan Nilai Preferensi (Vi = Σ Wj × rij)
+            5. Perhitungan Nilai Preferensi (Vi = Σ Wj × rij) & Peringkat
           </h2>
         </div>
 

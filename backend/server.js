@@ -4,6 +4,7 @@ import {
   CRITERIA,
   DEFAULT_WEIGHTS,
   JOURNAL_META,
+  RATING_SCALES,
   WEIGHT_PRESETS,
 } from './data/journalData.js';
 import {
@@ -32,6 +33,7 @@ apiRouter.get('/config', (_req, res) => {
   res.json({
     journalMeta: JOURNAL_META,
     criteria: CRITERIA,
+    ratingScales: RATING_SCALES,
     defaultWeights: DEFAULT_WEIGHTS,
     weightPresets: WEIGHT_PRESETS,
   });
@@ -72,19 +74,12 @@ apiRouter.post('/laptops/reset', (_req, res) => {
 });
 
 apiRouter.post('/saw/calculate', (req, res) => {
-  const { weights = DEFAULT_WEIGHTS, maxBudget = null } = req.body || {};
+  const { weights = DEFAULT_WEIGHTS } = req.body || {};
   const allLaptops = getAllLaptops();
-
-  const filteredLaptops =
-    maxBudget !== null && Number.isFinite(Number(maxBudget))
-      ? allLaptops.filter((l) => Number(l.price) <= Number(maxBudget))
-      : allLaptops;
-
-  const sawOutput = calculateSAW(filteredLaptops, weights, CRITERIA);
+  const sawOutput = calculateSAW(allLaptops, weights, CRITERIA);
 
   res.json({
     ...sawOutput,
-    filteredCount: filteredLaptops.length,
     totalCount: allLaptops.length,
   });
 });

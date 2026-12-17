@@ -17,9 +17,10 @@
 input[type='range'].saw-slider {
   -webkit-appearance: none;
   appearance: none;
-  height: 6px;
+  height: 8px;
   border-radius: 9999px;
   outline: none;
+  cursor: pointer;
 }
 
 input[type='range'].saw-slider::-webkit-slider-thumb {
@@ -29,15 +30,15 @@ input[type='range'].saw-slider::-webkit-slider-thumb {
   height: 18px;
   border-radius: 9999px;
   background: #ffffff;
-  border: 2.5px solid #2563eb;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.2);
+  border: 2.5px solid var(--thumb-color, #2563eb);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.22);
   cursor: pointer;
   transition: transform 0.12s ease, box-shadow 0.12s ease;
 }
 
 input[type='range'].saw-slider::-webkit-slider-thumb:hover {
-  transform: scale(1.1);
-  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.35);
+  transform: scale(1.12);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.28);
 }
 
 input[type='range'].saw-slider::-moz-range-thumb {
@@ -45,9 +46,19 @@ input[type='range'].saw-slider::-moz-range-thumb {
   height: 18px;
   border-radius: 9999px;
   background: #ffffff;
-  border: 2.5px solid #2563eb;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.2);
+  border: 2.5px solid var(--thumb-color, #2563eb);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.22);
   cursor: pointer;
+}
+
+/* Hide browser number spinners on compact weight input */
+input[type='number'].no-spinner::-webkit-inner-spin-button,
+input[type='number'].no-spinner::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type='number'].no-spinner {
+  -moz-appearance: textfield;
 }
 
 /* Entrance & Splash Animations */

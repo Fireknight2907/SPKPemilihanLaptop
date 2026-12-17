@@ -9,8 +9,26 @@ import {
   Cell,
   LabelList,
 } from 'recharts';
-import { Trophy, SlidersHorizontal, ChevronDown, ChevronUp } from 'lucide-react';
+import {
+  Trophy,
+  SlidersHorizontal,
+  ChevronDown,
+  ChevronUp,
+  Minus,
+  Plus,
+  Lock,
+  AlertCircle,
+  CheckCircle2,
+} from 'lucide-react';
 import { formatDecimalID, formatNumberID, formatRupiah } from '../utils/format.js';
+
+const CRITERIA_COLORS = {
+  price: '#f59e0b',
+  ram: '#06b6d4',
+  ssd: '#8b5cf6',
+  cpuScore: '#2563eb',
+  battery: '#10b981',
+};
 
 export default function RecommendationTab({
   criteria,
@@ -19,16 +37,14 @@ export default function RecommendationTab({
   weights,
   onWeightChange,
   onApplyPreset,
-  onNormalizeSliders,
-  maxBudget,
-  onBudgetChange,
-  priceBounds,
-  filteredCount,
-  totalCount,
 }) {
   const [showSettings, setShowSettings] = useState(true);
-  const { results = [], weightInfo } = sawOutput;
+  const { results = [] } = sawOutput;
   const winner = results[0];
+
+  const totalWeight = criteria.reduce((sum, c) => sum + (Number(weights[c.key]) || 0), 0);
+  const remaining = Math.max(0, 100 - totalWeight);
+  const isComplete = totalWeight === 100;
 
   const activePresetId = weightPresets.find((preset) =>
     criteria.every((c) => Number(preset.weights[c.key]) === Number(weights[c.key]))
@@ -42,7 +58,7 @@ export default function RecommendationTab({
 
   return (
     <div className="space-y-6">
-      {/* 1. Pengaturan Bobot & Budget */}
+      {/* 1. Pengaturan Bobot Kriteria (Hard Cap Maksimal 100%) */}
       <section
         className="animate-fade-up rounded-xl border border-slate-200 bg-white"
         style={{ animationDelay: '40ms' }}
@@ -52,13 +68,24 @@ export default function RecommendationTab({
           onClick={() => setShowSettings((prev) => !prev)}
           className="flex w-full items-center justify-between px-5 py-3.5 text-left cursor-pointer"
         >
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <SlidersHorizontal className="h-4 w-4 text-blue-600" />
             <span className="text-sm font-semibold text-slate-900">
-              Bobot Kriteria & Filter Budget
+              Pengaturan Bobot Kriteria
             </span>
-            <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono-num text-xs text-slate-600">
-              Total {Math.round(weightInfo.rawTotal)}%
+            <span
+              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-mono-num text-xs font-semibold ${
+                isComplete
+                  ? 'bg-emerald-50 text-emerald-700'
+                  : 'bg-amber-50 text-amber-700'
+              }`}
+            >
+              {isComplete ? (
+                <CheckCircle2 className="h-3.5 w-3.5" />
+              ) : (
+                <AlertCircle className="h-3.5 w-3.5" />
+              )}
+              {isComplete ? 'Total 100%' : `Total ${totalWeight}% • Sisa ${remaining}%`}
             </span>
           </div>
           {showSettings ? (
@@ -70,6 +97,7 @@ export default function RecommendationTab({
 
         {showSettings && (
           <div className="border-t border-slate-100 px-5 py-4 space-y-4">
+            {/* Preset Profil */}
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs font-medium text-slate-500 mr-1">Preset:</span>
               {weightPresets.map((preset) => {
@@ -81,7 +109,7 @@ export default function RecommendationTab({
                     onClick={() => onApplyPreset(preset.weights)}
                     className={`rounded-lg px-3 py-1.5 text-xs font-medium transition cursor-pointer ${
                       active
-                        ? 'bg-blue-600 text-white'
+                        ? 'bg-blue-600 text-white shadow-2xs'
                         : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                     }`}
                   >
@@ -91,97 +119,169 @@ export default function RecommendationTab({
               })}
             </div>
 
-            <div className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
-              {criteria.map((c) => {
-                const pct = Number(weights[c.key]) || 0;
-                return (
-                  <div key={c.id} className="space-y-1">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-medium text-slate-700">
-                        <span className="font-mono-num font-semibold text-slate-400 mr-1">
-                          {c.id}
-                        </span>
-                        {c.shortName}
-                        <span className="ml-1 text-[11px] text-slate-400">({c.type})</span>
-                      </span>
-                      <span className="font-mono-num font-semibold text-slate-900">
-                        {pct}%
-                      </span>
-                    </div>
-                    <input
-                      type="range"
-                      min={0}
-                      max={60}
-                      step={1}
-                      value={pct}
-                      onChange={(e) => onWeightChange(c.key, Number(e.target.value))}
-                      className="saw-slider w-full bg-slate-200"
+            {/* Bar Komposisi Total 100% */}
+            <div className="space-y-1.5">
+              <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-slate-100 ring-1 ring-inset ring-slate-200/80">
+                {criteria.map((c) => {
+                  const pct = Number(weights[c.key]) || 0;
+                  if (pct <= 0) return null;
+                  return (
+                    <div
+                      key={c.id}
+                      style={{
+                        width: `${pct}%`,
+                        backgroundColor: CRITERIA_COLORS[c.key] || '#2563eb',
+                      }}
+                      className="h-full transition-all duration-150"
+                      title={`${c.id} ${c.name}: ${pct}%`}
                     />
-                  </div>
-                );
-              })}
-
-              <div className="space-y-1">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-medium text-slate-700">Batas Budget</span>
-                  <span className="font-mono-num font-semibold text-slate-900">
-                    {maxBudget === null ? 'Semua' : formatRupiah(maxBudget)}
-                  </span>
-                </div>
-                <input
-                  type="range"
-                  min={priceBounds.min}
-                  max={priceBounds.max}
-                  step={100000}
-                  value={maxBudget ?? priceBounds.max}
-                  onChange={(e) => {
-                    const val = Number(e.target.value);
-                    onBudgetChange(val >= priceBounds.max ? null : val);
-                  }}
-                  className="saw-slider w-full bg-slate-200"
-                />
-                <div className="flex justify-between text-[11px] text-slate-400">
-                  <span>
-                    Lolos: {filteredCount}/{totalCount} laptop
-                  </span>
-                  {maxBudget !== null && (
-                    <button
-                      type="button"
-                      onClick={() => onBudgetChange(null)}
-                      className="font-medium text-blue-600 hover:underline cursor-pointer"
-                    >
-                      Reset
-                    </button>
+                  );
+                })}
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+                <span>
+                  {isComplete ? (
+                    <span className="inline-flex items-center gap-1 text-slate-500">
+                      <Lock className="h-3 w-3 text-slate-400" />
+                      Bobot penuh 100% — kurangi salah satu kriteria untuk menaikkan kriteria lain.
+                    </span>
+                  ) : (
+                    <span className="font-medium text-amber-700">
+                      Sisa bobot {remaining}% belum dialokasikan — lengkapi hingga genap 100% agar
+                      ranking SAW diperbarui.
+                    </span>
                   )}
-                </div>
+                </span>
+                <span className="font-mono-num font-semibold text-slate-700">
+                  {totalWeight} / 100%
+                </span>
               </div>
             </div>
 
-            {!weightInfo.isExact100 && (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
-                <span>
-                  Total bobot {Math.round(weightInfo.rawTotal)}% otomatis dinormalisasi ke 100%
-                  saat perhitungan SAW.
-                </span>
-                <button
-                  type="button"
-                  onClick={onNormalizeSliders}
-                  className="font-semibold text-amber-900 underline cursor-pointer"
-                >
-                  Ratakan ke 100%
-                </button>
-              </div>
-            )}
+            {/* 5 Baris Slider Rapi (Skala 0–100%, Terkunci di Total 100%) */}
+            <div className="divide-y divide-slate-100 rounded-xl border border-slate-200/80 bg-slate-50/40">
+              {criteria.map((c) => {
+                const pct = Number(weights[c.key]) || 0;
+                const maxAllowed = pct + remaining;
+                const color = CRITERIA_COLORS[c.key] || '#2563eb';
+                const canIncrease = remaining > 0;
+                const canDecrease = pct > 0;
+
+                // Track 3 zona: [0..pct] warna aktif, [pct..maxAllowed] area tersedia, [maxAllowed..100] terkunci
+                const trackBg = `linear-gradient(to right, ${color} 0%, ${color} ${pct}%, #dbeafe ${pct}%, #dbeafe ${maxAllowed}%, #e2e8f0 ${maxAllowed}%, #e2e8f0 100%)`;
+
+                return (
+                  <div
+                    key={c.id}
+                    className="grid grid-cols-1 items-center gap-2.5 px-4 py-3 sm:grid-cols-12 sm:gap-4"
+                  >
+                    {/* Label Kriteria */}
+                    <div className="flex items-center justify-between sm:col-span-4 sm:justify-start sm:gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span
+                          className="h-2.5 w-2.5 shrink-0 rounded-full"
+                          style={{ backgroundColor: color }}
+                        />
+                        <span className="font-mono-num text-xs font-bold text-slate-400">
+                          {c.id}
+                        </span>
+                        <span className="truncate text-xs font-semibold text-slate-800">
+                          {c.name}
+                        </span>
+                      </div>
+                      <span
+                        className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase ${
+                          c.type === 'cost'
+                            ? 'bg-amber-100/80 text-amber-800'
+                            : 'bg-emerald-100/80 text-emerald-800'
+                        }`}
+                      >
+                        {c.type}
+                      </span>
+                    </div>
+
+                    {/* Slider 0–100% dengan batas kunci */}
+                    <div className="sm:col-span-5">
+                      <input
+                        type="range"
+                        min={0}
+                        max={100}
+                        step={1}
+                        value={pct}
+                        onChange={(e) => {
+                          const requested = Number(e.target.value);
+                          onWeightChange(c.key, Math.min(requested, maxAllowed));
+                        }}
+                        aria-label={`Bobot ${c.name}`}
+                        className="saw-slider w-full"
+                        style={{
+                          background: trackBg,
+                          '--thumb-color': color,
+                        }}
+                      />
+                    </div>
+
+                    {/* Stepper - / Input % / + */}
+                    <div className="flex items-center justify-end gap-1.5 sm:col-span-3">
+                      <button
+                        type="button"
+                        disabled={!canDecrease}
+                        onClick={() => onWeightChange(c.key, Math.max(0, pct - 5))}
+                        className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-100 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+                        title="Kurangi 5%"
+                        aria-label={`Kurangi bobot ${c.name}`}
+                      >
+                        <Minus className="h-3.5 w-3.5" />
+                      </button>
+
+                      <div className="relative flex items-center">
+                        <input
+                          type="number"
+                          min={0}
+                          max={maxAllowed}
+                          value={pct}
+                          onChange={(e) => {
+                            const raw = e.target.value === '' ? 0 : Number(e.target.value);
+                            if (Number.isNaN(raw)) return;
+                            onWeightChange(c.key, Math.max(0, Math.min(raw, maxAllowed)));
+                          }}
+                          className="no-spinner w-14 rounded-lg border border-slate-200 bg-white py-1 pl-2 pr-5 text-right font-mono-num text-xs font-bold text-slate-900 outline-none focus:border-blue-500"
+                          aria-label={`Nilai persen ${c.name}`}
+                        />
+                        <span className="pointer-events-none absolute right-2 text-[11px] font-semibold text-slate-400">
+                          %
+                        </span>
+                      </div>
+
+                      <button
+                        type="button"
+                        disabled={!canIncrease}
+                        onClick={() => onWeightChange(c.key, Math.min(maxAllowed, pct + 5))}
+                        className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-100 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+                        title={
+                          canIncrease
+                            ? 'Tambah 5%'
+                            : 'Total sudah 100%, kurangi kriteria lain terlebih dahulu'
+                        }
+                        aria-label={`Tambah bobot ${c.name}`}
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         )}
       </section>
 
       {results.length === 0 ? (
         <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500">
-          Tidak ada laptop dalam batas budget ini. Naikkan batas budget atau tambah data laptop.
+          Belum ada data laptop untuk dihitung.
         </div>
       ) : (
-        <>
+        <div className={`space-y-6 transition-opacity ${isComplete ? 'opacity-100' : 'opacity-65'}`}>
           {/* 2. Kartu Rekomendasi Terbaik (#1) */}
           <section
             className="animate-fade-up rounded-xl border border-blue-200 bg-blue-50/40 p-5"
@@ -336,7 +436,7 @@ export default function RecommendationTab({
               </ResponsiveContainer>
             </div>
           </section>
-        </>
+        </div>
       )}
     </div>
   );

@@ -9,7 +9,7 @@ Dibuat berdasarkan studi kasus penelitian *Prodi Teknik Informatika, Fakultas Te
 SPKPemilihanLaptop/
 ├── backend/                 # REST API Express + Mesin Perhitungan SAW
 │   ├── data/
-│   │   └── journalData.js   # Data default jurnal (A1–A5), kriteria (C1–C5), preset bobot
+│   │   └── journalData.js   # Data jurnal (A1–A5), kriteria (C1–C5), tabel rating 1–5, preset bobot
 │   ├── services/
 │   │   ├── laptopStore.js   # Penyimpanan & CRUD data laptop (JSON)
 │   │   └── sawService.js    # Perhitungan Matriks X, Normalisasi R, dan Nilai Preferensi Vi
@@ -27,13 +27,13 @@ SPKPemilihanLaptop/
 
 ## Endpoint Backend (`/api`)
 - `GET /api/health` — Cek status server
-- `GET /api/config` — Metadata jurnal, kriteria (`C1`–`C5`), dan preset bobot
+- `GET /api/config` — Metadata jurnal, kriteria (`C1`–`C5`), tabel rating skala `1–5`, dan preset bobot
 - `GET /api/laptops` — Daftar alternatif laptop
 - `POST /api/laptops` — Tambah laptop baru
 - `PUT /api/laptops/:id` — Ubah data laptop
 - `DELETE /api/laptops/:id` — Hapus laptop
 - `POST /api/laptops/reset` — Kembalikan ke 5 data asli jurnal
-- `POST /api/saw/calculate` — Hitung normalisasi SAW & peringkat berdasarkan bobot dan batas budget
+- `POST /api/saw/calculate` — Konversi rating (Matriks X), normalisasi (Matriks R), dan perangkingan SAW sesuai bobot (total 100%)
 
 ## Cara Menjalankan Secara Lokal
 
